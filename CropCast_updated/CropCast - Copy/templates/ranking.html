@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CropCast Ranking</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Crop Profitability Ranking</h1>
+        <p>Ranked by predicted profit margin for the next {{ weeks }} weeks.</p>
+        <form method="get" class="inline-form">
+            <label for="weeks">Weeks ahead</label>
+            <input type="number" id="weeks" name="weeks" min="1" max="52" value="{{ weeks }}" required>
+            <button type="submit" class="small-btn">Refresh</button>
+        </form>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Crop</th>
+                    <th>Predicted Price (KES)</th>
+                    <th>Breakeven Cost (KES)</th>
+                    <th>Profit Margin (KES)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ranking in rankings %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ ranking.crop.replace('_', ' ').title() }}</td>
+                    <td>{{ ranking.predicted_price | round(2) }}</td>
+                    <td>{{ ranking.breakeven_cost | round(2) }}</td>
+                    <td>{{ ranking.profit_margin | round(2) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="nav-links">
+            <a class="button" href="{{ url_for('export_ranking', weeks=weeks) }}">Download ranking CSV</a>
+            <a class="button" href="{{ url_for('chart_ranking', weeks=weeks) }}">View chart</a>
+            <a class="button" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+        </div>
+        <a class="link" href="/">Back to home</a>
+    </div>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CropCast Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3"></script>
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-logo">CropCast</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}">Home</a>
+                <a href="{{ url_for('analytics') }}">Analytics</a>
+                <a href="{{ url_for('ranking') }}">Ranking</a>
+                <a href="{{ url_for('chart_prices') }}">Charts</a>
+                {% if current_user.role in ['extension_officer', 'admin'] %}
+                    <a href="{{ url_for('price_entry') }}">Data Entry</a>
+                {% endif %}
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('manage_users') }}">Admin</a>
+                {% endif %}
+                <a href="{{ url_for('profile') }}">Profile</a>
+                <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                    &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    <main id="main-content" class="container">
+        <h1>CropCast Prediction Dashboard</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash-messages">
+                    {% for message in messages %}
+                        <li>{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+        {% if summary %}
+        <div class="summary-grid">
+            <div class="summary-card">
+                <h2>Total records</h2>
+                <p>{{ summary.total_records }}</p>
+            </div>
+            <div class="summary-card">
+                <h2>Unique crops</h2>
+                <p>{{ summary.total_crops }}</p>
+            </div>
+            <div class="summary-card">
+                <h2>Latest price</h2>
+                <p>
+                    {% if summary.recent_record %}
+                        {{ summary.recent_record.crop.replace('_', ' ').title() }} - {{ summary.recent_record.price | round(2) }} KES
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </p>
+            </div>
+            <div class="summary-card">
+                <h2>Top predicted crop</h2>
+                <p>
+                    {% if summary.analytics.top_crops %}
+                        {{ summary.analytics.top_crops[0].crop.replace('_', ' ').title() }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </p>
+            </div>
+            {% if summary.total_users is not none %}
+            <div class="summary-card">
+                <h2>Total users</h2>
+                <p>{{ summary.total_users }}</p>
+            </div>
+            {% endif %}
+        </div>
+        {% if summary.analytics.top_crops %}
+        <div class="summary-card">
+            <h2>Top 3 predicted crops</h2>
+            <ol>
+                {% for item in summary.analytics.top_crops[:3] %}
+                <li>
+                    <strong>{{ item.crop.replace('_', ' ').title() }}</strong> — KES {{ item.predicted_price }}
+                    (Margin KES {{ item.profit_margin }})
+                </li>
+                {% endfor %}
+            </ol>
+        </div>
+        {% endif %}
+        {% endif %}
+        <form method="post" class="form-card" role="form" aria-labelledby="prediction-form-title">
+            <h2 id="prediction-form-title">Crop Price Prediction</h2>
+            <label for="crop">Crop</label>
+            <select name="crop" id="crop" required aria-describedby="crop-help">
+                <option value="">Select a crop</option>
+                <option value="maize">Maize</option>
+                <option value="tomatoes">Tomatoes</option>
+                <option value="kale">Kale</option>
+                <option value="potatoes">Potatoes</option>
+                <option value="beans">Beans</option>
+                <option value="sweet_potatoes">Sweet Potatoes</option>
+            </select>
+            <span id="crop-help" class="sr-only">Choose the crop you want to predict the price for</span>
+
+            <label for="weeks">Weeks ahead</label>
+            <input type="number" id="weeks" name="weeks" min="1" max="12" value="4" required aria-describedby="weeks-help">
+            <span id="weeks-help" class="sr-only">Number of weeks in the future to predict the price</span>
+
+            <label for="breakeven">Breakeven price (KES)</label>
+            <input type="number" id="breakeven" name="breakeven" step="0.01" value="2000" required aria-describedby="breakeven-help">
+            <span id="breakeven-help" class="sr-only">Your cost of production per unit in Kenyan Shillings</span>
+
+            <button type="submit">Generate prediction</button>
+        </form>
+
+        {% if prediction is not none %}
+        <div class="result-card">
+            <p><strong>Crop:</strong> {{ crop.replace('_', ' ').title() }}</p>
+            <p><strong>Weeks ahead:</strong> {{ weeks }}</p>
+            <p><strong>Predicted price:</strong> {{ prediction | round(2) }} KES</p>
+            {% if alert %}
+            <p class="alert {% if '✅' in alert %}alert-profit{% else %}alert-warning{% endif %}">{{ alert }}</p>
+            {% endif %}
+        </div>
+        <div class="chart-container" role="img" aria-label="Breakeven analysis chart showing predicted price with risk and profit zones">
+            <canvas id="breakevenChart"></canvas>
+        </div>
+        {% endif %}
+
+        <div class="nav-links">
+            <a class="button" href="{{ url_for('profile') }}">View profile</a>
+            {% if current_user.role in ['extension_officer', 'admin'] %}
+                <a class="button" href="{{ url_for('price_entry') }}">Enter price records</a>
+            {% endif %}
+            <a class="button" href="{{ url_for('price_history') }}">View price history</a>
+            <a class="button" href="{{ url_for('chart_prices') }}">View price chart</a>
+            <a class="button" href="{{ url_for('analytics') }}">View analytics</a>
+            <a class="button" href="{{ url_for('ranking') }}">View crop ranking</a>
+            <a class="button" href="{{ url_for('chart_ranking') }}">View ranking chart</a>
+            {% if current_user.role == 'admin' %}
+                <a class="button" href="{{ url_for('metrics') }}">View model metrics</a>
+                <a class="button" href="{{ url_for('manage_users') }}">Manage users</a>
+            {% endif %}
+        </div>
+
+        <a class="link" href="/">Back to home</a>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <p>&copy; 2026 CropCast. Empowering farmers with data-driven insights.</p>
+        </div>
+    </footer>
+
+    {% if prediction is not none %}
+    <script>
+        const ctx = document.getElementById('breakevenChart').getContext('2d');
+        const prediction = {{ prediction }};
+        const breakeven = {{ breakeven }};
+        const crop = "{{ crop.replace('_', ' ').title() }}";
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [crop + ' Prediction'],
+                datasets: [{
+                    label: 'Predicted Price (KES)',
+                    data: [prediction],
+                    backgroundColor: prediction >= breakeven ? 'rgba(34, 197, 94, 0.8)' : 'rgba(239, 68, 68, 0.8)',
+                    borderColor: prediction >= breakeven ? 'rgba(34, 197, 94, 1)' : 'rgba(239, 68, 68, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'Breakeven Analysis'
+                    },
+                    annotation: {
+                        annotations: {
+                            breakevenLine: {
+                                type: 'line',
+                                yMin: breakeven,
+                                yMax: breakeven,
+                                borderColor: 'red',
+                                borderWidth: 2,
+                                label: {
+                                    content: 'Breakeven (' + breakeven + ' KES)',
+                                    enabled: true,
+                                    position: 'end'
+                                }
+                            },
+                            riskZone: {
+                                type: 'box',
+                                yMin: 0,
+                                yMax: breakeven,
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                borderWidth: 0
+                            },
+                            profitZone: {
+                                type: 'box',
+                                yMin: breakeven,
+                                yMax: Math.max(prediction, breakeven) * 1.2,
+                                backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                                borderWidth: 0
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Price (KES)'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+    {% endif %}
+</body>
+</html>

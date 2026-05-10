@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CropCast — Crop Price Forecasting for Kirinyaga Farmers</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        /* ── Hero ── */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: #fff;
+            padding: 4rem 1.5rem 3.5rem;
+            text-align: center;
+        }
+        .hero-logo {
+            font-size: 2.8rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin: 0 0 .4rem;
+        }
+        .hero-tagline {
+            font-size: 1.15rem;
+            opacity: .9;
+            margin: 0 0 .75rem;
+        }
+        .hero-location {
+            display: inline-block;
+            background: rgba(255,255,255,.18);
+            border-radius: 999px;
+            padding: .25rem .85rem;
+            font-size: .85rem;
+            margin-bottom: 1.75rem;
+            letter-spacing: .03em;
+        }
+        .hero-cta { display: flex; gap: .85rem; justify-content: center; flex-wrap: wrap; }
+        .btn-hero-primary {
+            background: #fff;
+            color: var(--primary-dark);
+            font-weight: 700;
+            padding: .7rem 1.8rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 1rem;
+            transition: box-shadow .2s;
+        }
+        .btn-hero-primary:hover { box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+        .btn-hero-secondary {
+            background: transparent;
+            color: #fff;
+            font-weight: 600;
+            padding: .7rem 1.8rem;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 1rem;
+            border: 2px solid rgba(255,255,255,.7);
+            transition: background .2s;
+        }
+        .btn-hero-secondary:hover { background: rgba(255,255,255,.12); }
+
+        /* ── Purpose band ── */
+        .purpose-band {
+            background: #f0fdf4;
+            border-top: 3px solid var(--secondary);
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+        }
+        .purpose-band h2 { margin: 0 0 .75rem; font-size: 1.4rem; color: var(--primary-dark); }
+        .purpose-band p  { max-width: 680px; margin: 0 auto; color: #374151; line-height: 1.7; font-size: .97rem; }
+
+        /* ── Feature cards ── */
+        .section { padding: 2.5rem 1.5rem; }
+        .section-title { text-align: center; font-size: 1.3rem; font-weight: 700; margin: 0 0 1.5rem; color: var(--primary-dark); }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.1rem; max-width: 960px; margin: 0 auto; }
+        .card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.4rem 1.2rem;
+            text-align: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+            transition: box-shadow .2s, transform .2s;
+        }
+        .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); transform: translateY(-2px); }
+        .card-icon { font-size: 2rem; margin-bottom: .6rem; }
+        .card h3 { font-size: 1rem; font-weight: 700; margin: 0 0 .4rem; color: var(--primary-dark); }
+        .card p  { font-size: .87rem; color: #4b5563; margin: 0; line-height: 1.5; }
+
+        /* ── How it works ── */
+        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; max-width: 860px; margin: 0 auto; counter-reset: steps; }
+        .step { position: relative; padding: 1.2rem 1rem 1rem 3.2rem; background: #fff; border-radius: 10px; border: 1px solid var(--border); }
+        .step::before {
+            counter-increment: steps;
+            content: counter(steps);
+            position: absolute; left: .9rem; top: 1rem;
+            width: 1.7rem; height: 1.7rem; line-height: 1.7rem;
+            background: var(--primary); color: #fff;
+            border-radius: 50%; text-align: center;
+            font-weight: 700; font-size: .85rem;
+        }
+        .step h4 { margin: 0 0 .3rem; font-size: .95rem; color: var(--primary-dark); }
+        .step p  { margin: 0; font-size: .85rem; color: #4b5563; line-height: 1.5; }
+
+        /* ── Role guide ── */
+        .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.1rem; max-width: 860px; margin: 0 auto; }
+        .role-card { border-radius: 10px; padding: 1.3rem 1.2rem; border: 1px solid var(--border); }
+        .role-card.farmer    { background: #f0fdf4; border-color: #86efac; }
+        .role-card.officer   { background: #eff6ff; border-color: #93c5fd; }
+        .role-card.admin     { background: #faf5ff; border-color: #c4b5fd; }
+        .role-card h3 { margin: 0 0 .5rem; font-size: 1rem; }
+        .role-card ul { margin: 0; padding-left: 1.1rem; font-size: .87rem; color: #374151; line-height: 1.8; }
+
+        /* ── Authenticated welcome ── */
+        .welcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .85rem; max-width: 760px; margin: 1.5rem auto 0; }
+        .welcome-link {
+            display: flex; flex-direction: column; align-items: center; gap: .4rem;
+            background: #fff; border: 1px solid var(--border); border-radius: 10px;
+            padding: 1.1rem .8rem; text-decoration: none; color: var(--primary-dark);
+            font-weight: 600; font-size: .9rem; text-align: center;
+            transition: box-shadow .2s, transform .2s;
+        }
+        .welcome-link:hover { box-shadow: 0 4px 14px rgba(0,0,0,.1); transform: translateY(-2px); }
+        .welcome-link .wl-icon { font-size: 1.6rem; }
+        .welcome-banner {
+            text-align: center; padding: 2rem 1.5rem 1rem;
+        }
+        .welcome-banner h2 { margin: 0 0 .3rem; color: var(--primary-dark); }
+        .welcome-banner p  { margin: 0; color: #6b7280; font-size: .95rem; }
+
+        /* ── Crops strip ── */
+        .crops-strip {
+            background: var(--primary-dark);
+            color: #fff;
+            text-align: center;
+            padding: .9rem 1rem;
+            font-size: .9rem;
+            letter-spacing: .04em;
+        }
+        .crops-strip span { opacity: .7; margin: 0 .4rem; }
+
+        @media (max-width: 600px) {
+            .hero { padding: 2.8rem 1rem 2.5rem; }
+            .hero-logo { font-size: 2.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-container">
+        <h1 class="nav-logo">CropCast</h1>
+        {% if current_user.is_authenticated %}
+            <div class="nav-links">
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('analytics') }}">Analytics</a>
+                <a href="{{ url_for('ranking') }}">Ranking</a>
+                <a href="{{ url_for('chart_prices') }}">Charts</a>
+                {% if current_user.role in ['extension_officer', 'admin'] %}
+                    <a href="{{ url_for('price_entry') }}">Data Entry</a>
+                {% endif %}
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('manage_users') }}">Admin</a>
+                {% endif %}
+                <a href="{{ url_for('profile') }}">Profile</a>
+                <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                    &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        {% else %}
+            <div class="nav-links">
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register</a>
+            </div>
+        {% endif %}
+    </div>
+</nav>
+
+<main id="main-content">
+
+{% if current_user.is_authenticated %}
+<!-- ═══ AUTHENTICATED VIEW ═══════════════════════════════════════════════════ -->
+<div class="welcome-banner">
+    <h2>Welcome back, {{ current_user.username }}
+        <span style="font-weight:400; color:#6b7280; font-size:.85em;">
+            ({{ current_user.role.replace('_', ' ').title() }})
+        </span>
+    </h2>
+    <p>What would you like to do today?</p>
+</div>
+
+<div class="welcome-grid" style="padding: 0 1.5rem 2.5rem;">
+    <a class="welcome-link" href="{{ url_for('dashboard') }}">
+        <span class="wl-icon">&#128200;</span>Predict Prices
+    </a>
+    <a class="welcome-link" href="{{ url_for('analytics') }}">
+        <span class="wl-icon">&#128202;</span>Analytics
+    </a>
+    <a class="welcome-link" href="{{ url_for('ranking') }}">
+        <span class="wl-icon">&#127942;</span>Crop Ranking
+    </a>
+    <a class="welcome-link" href="{{ url_for('chart_prices') }}">
+        <span class="wl-icon">&#128201;</span>Price Charts
+    </a>
+    <a class="welcome-link" href="{{ url_for('price_history') }}">
+        <span class="wl-icon">&#128196;</span>Price History
+    </a>
+    <a class="welcome-link" href="{{ url_for('notifications') }}">
+        <span class="wl-icon">&#128276;</span>Notifications
+        {% if unread_notifications > 0 %}
+        <span style="font-size:.75rem; background:#ef4444; color:#fff; border-radius:999px; padding:.1rem .45rem;">
+            {{ unread_notifications }} new
+        </span>
+        {% endif %}
+    </a>
+    {% if current_user.role in ['extension_officer', 'admin'] %}
+    <a class="welcome-link" href="{{ url_for('price_entry') }}">
+        <span class="wl-icon">&#9999;&#65039;</span>Enter Prices
+    </a>
+    {% endif %}
+    {% if current_user.role == 'admin' %}
+    <a class="welcome-link" href="{{ url_for('manage_users') }}">
+        <span class="wl-icon">&#128101;</span>Manage Users
+    </a>
+    <a class="welcome-link" href="{{ url_for('metrics') }}">
+        <span class="wl-icon">&#129302;</span>Model Metrics
+    </a>
+    {% endif %}
+    <a class="welcome-link" href="{{ url_for('profile') }}">
+        <span class="wl-icon">&#128100;</span>My Profile
+    </a>
+</div>
+
+{% else %}
+<!-- ═══ PUBLIC / LANDING VIEW ════════════════════════════════════════════════ -->
+
+<!-- Hero -->
+<section class="hero">
+    <p class="hero-logo">🌱 CropCast</p>
+    <p class="hero-tagline">Know your prices before you plant. Sell smarter, earn more.</p>
+    <span class="hero-location">&#128205; Mukure Ward, Kirinyaga County, Kenya</span>
+    <div class="hero-cta">
+        <a class="btn-hero-primary" href="{{ url_for('login') }}">Login to get started</a>
+        <a class="btn-hero-secondary" href="{{ url_for('register') }}">Create a free account</a>
+    </div>
+</section>
+
+<!-- Crops strip -->
+<div class="crops-strip">
+    Covering &nbsp;
+    <strong>Maize</strong><span>·</span>
+    <strong>Tomatoes</strong><span>·</span>
+    <strong>Kale</strong><span>·</span>
+    <strong>Potatoes</strong><span>·</span>
+    <strong>Beans</strong><span>·</span>
+    <strong>Sweet Potatoes</strong>
+</div>
+
+<!-- Purpose -->
+<section class="purpose-band">
+    <h2>What is CropCast?</h2>
+    <p>
+        CropCast is a free crop price forecasting tool built specifically for smallholder farmers
+        in Kirinyaga County. It uses machine learning trained on local market data to predict
+        what your crops will sell for in the coming weeks — so you can decide <em>when</em> to sell,
+        <em>which</em> crop is most profitable right now, and whether your expected price will cover
+        your production costs.
+    </p>
+</section>
+
+<!-- Features -->
+<section class="section" style="background:#f9fafb;">
+    <h2 class="section-title">What CropCast does for you</h2>
+    <div class="cards">
+        <div class="card">
+            <div class="card-icon">&#128200;</div>
+            <h3>Price Forecasts</h3>
+            <p>Get predicted market prices for any crop up to 12 weeks ahead, updated whenever new data is entered.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">&#9878;&#65039;</div>
+            <h3>Breakeven Alerts</h3>
+            <p>Enter your production cost and instantly see if the forecast covers it — with automatic notifications when conditions change.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">&#127942;</div>
+            <h3>Crop Ranking</h3>
+            <p>Compare all six crops side by side and see which one offers the highest profit margin for the weeks ahead.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">&#128202;</div>
+            <h3>Analytics Dashboard</h3>
+            <p>View price trends, seasonal patterns, and top-performing crops with interactive charts.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">&#128276;</div>
+            <h3>Instant Notifications</h3>
+            <p>Receive alerts when prices are expected to drop below your breakeven, or when a profitable selling window opens.</p>
+        </div>
+        <div class="card">
+            <div class="card-icon">&#128196;</div>
+            <h3>Price History</h3>
+            <p>Browse and download historical market price records to understand trends over time.</p>
+        </div>
+    </div>
+</section>
+
+<!-- How it works -->
+<section class="section">
+    <h2 class="section-title">How it works</h2>
+    <div class="steps">
+        <div class="step">
+            <h4>Create your account</h4>
+            <p>Register in seconds. No fees, no complicated forms — just a username, email, and password.</p>
+        </div>
+        <div class="step">
+            <h4>Select your crop</h4>
+            <p>Choose from maize, tomatoes, kale, potatoes, beans, or sweet potatoes on the prediction dashboard.</p>
+        </div>
+        <div class="step">
+            <h4>Enter your breakeven</h4>
+            <p>Type in what it costs you to produce one unit. CropCast will tell you if the forecast beats that number.</p>
+        </div>
+        <div class="step">
+            <h4>Get your forecast</h4>
+            <p>See the predicted price 1–12 weeks ahead and an instant profit or loss signal — green means go, red means wait.</p>
+        </div>
+        <div class="step">
+            <h4>Stay notified</h4>
+            <p>When new market data is entered, your forecasts update automatically and you receive a notification.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Who is it for -->
+<section class="section" style="background:#f9fafb;">
+    <h2 class="section-title">Built for everyone in the value chain</h2>
+    <div class="role-grid">
+        <div class="role-card farmer">
+            <h3>&#127807; Farmers</h3>
+            <ul>
+                <li>Predict prices before planting or selling</li>
+                <li>Compare crop profitability in one view</li>
+                <li>Get breakeven alerts automatically</li>
+                <li>Download your price history as CSV</li>
+            </ul>
+        </div>
+        <div class="role-card officer">
+            <h3>&#128203; Extension Officers</h3>
+            <ul>
+                <li>Enter verified market prices from the field</li>
+                <li>Trigger automatic model retraining</li>
+                <li>Broadcast price update notifications to all farmers</li>
+                <li>Validate data against historical ranges</li>
+            </ul>
+        </div>
+        <div class="role-card admin">
+            <h3>&#9881;&#65039; Administrators</h3>
+            <ul>
+                <li>Manage user accounts and roles</li>
+                <li>Monitor model performance (R², RMSE)</li>
+                <li>Review audit logs of all admin actions</li>
+                <li>Export metrics and analytics as CSV</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- Final CTA -->
+<section class="section" style="text-align:center; padding-bottom:3rem;">
+    <h2 style="color:var(--primary-dark); margin-bottom:.5rem;">Ready to make better selling decisions?</h2>
+    <p style="color:#6b7280; margin-bottom:1.5rem;">It takes less than a minute to create a free account.</p>
+    <a class="btn-hero-primary" href="{{ url_for('register') }}"
+       style="background:var(--primary); color:#fff; display:inline-block;">
+        Create your free account &rarr;
+    </a>
+    &nbsp;&nbsp;
+    <a href="{{ url_for('login') }}" style="color:var(--primary-dark); font-weight:600; text-decoration:none;">
+        Already have an account? Login
+    </a>
+</section>
+
+{% endif %}
+</main>
+
+<footer class="footer">
+    <div class="footer-container">
+        <p>&copy; 2026 CropCast &mdash; Empowering Kirinyaga farmers with data-driven insights.</p>
+    </div>
+</footer>
+
+</body>
+</html>

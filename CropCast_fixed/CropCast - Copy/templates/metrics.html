@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Metrics - CropCast</title>
+    <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-container">
+        <h1 class="nav-logo">CropCast</h1>
+        {% if current_user.is_authenticated %}
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('analytics') }}">Analytics</a>
+            <a href="{{ url_for('ranking') }}">Ranking</a>
+            <a href="{{ url_for('chart_prices') }}">Charts</a>
+            {% if current_user.role in ['extension_officer', 'admin'] %}
+                <a href="{{ url_for('price_entry') }}">Data Entry</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('manage_users') }}">Admin</a>
+            {% endif %}
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        {% else %}
+        <div class="nav-links">
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        </div>
+        {% endif %}
+    </div>
+</nav>
+    <div class="container">
+        <h1>Model Performance Metrics</h1>
+        <p>R² (coefficient of determination) and RMSE (root mean squared error) for each crop model.</p>
+        <table class="metrics-table">
+            <thead>
+                <tr>
+                    <th>Crop</th>
+                    <th>R² Score</th>
+                    <th>RMSE (KES)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for crop, data in metrics.items() %}
+                <tr>
+                    <td>{{ crop.title() }}</td>
+                    <td>{% if data.r2 is not none %}{{ data.r2 }}{% else %}N/A{% endif %}</td>
+                    <td>{% if data.rmse is not none %}{{ data.rmse }}{% else %}N/A{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+<div class="nav-links" style="margin-top:1.5rem; flex-wrap:wrap;">
+            <a class="button" href="{{ url_for('dashboard') }}">&#8592; Back to Dashboard</a>
+            <a class="button" href="{{ url_for('manage_users') }}">Manage Users</a>
+            <a class="button" href="{{ url_for('audit_logs') }}">Audit Logs</a>
+            <a class="button" href="{{ url_for('export_metrics') }}">Download Metrics CSV</a>
+        </div>
+        </div>
+    </div>
+</body>
+</html>

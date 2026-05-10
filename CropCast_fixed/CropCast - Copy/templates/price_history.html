@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price History - CropCast</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-container">
+        <h1 class="nav-logo">CropCast</h1>
+        {% if current_user.is_authenticated %}
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('analytics') }}">Analytics</a>
+            <a href="{{ url_for('ranking') }}">Ranking</a>
+            <a href="{{ url_for('chart_prices') }}">Charts</a>
+            {% if current_user.role in ['extension_officer', 'admin'] %}
+                <a href="{{ url_for('price_entry') }}">Data Entry</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('manage_users') }}">Admin</a>
+            {% endif %}
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        {% else %}
+        <div class="nav-links">
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        </div>
+        {% endif %}
+    </div>
+</nav>
+    <div class="container">
+        <h1>Price History</h1>
+        <p>Review historical price records for all crops.</p>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Crop</th>
+                    <th>Price</th>
+                    <th>Price Unit</th>
+                    <th>Supply Volume</th>
+                    <th>Supply Unit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td>{{ record.date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ record.crop.replace('_', ' ').title() }}</td>
+                    <td>{{ record.price | round(2) }}</td>
+                    <td style="color:#6b7280; font-size:.9em;">{{ record.price_unit or '—' }}</td>
+                    <td>{{ record.supply_volume | round(2) if record.supply_volume else '—' }}</td>
+                    <td style="color:#6b7280; font-size:.9em;">{{ record.supply_unit or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+<div class="nav-links" style="margin-top:1.5rem; flex-wrap:wrap;">
+            <a class="button" href="{{ url_for('dashboard') }}">&#8592; Back to Dashboard</a>
+            <a class="button" href="{{ url_for('chart_prices') }}">View Chart</a>
+            <a class="button" href="{{ url_for('analytics') }}">Analytics</a>
+            <a class="button" href="{{ url_for('export_history') }}">Download CSV</a>
+            {% if current_user.role in ['extension_officer', 'admin'] %}
+                <a class="button" href="{{ url_for('price_entry') }}">Enter Price</a>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

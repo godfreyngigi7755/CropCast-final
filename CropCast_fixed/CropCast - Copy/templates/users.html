@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Users - CropCast</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-container">
+        <h1 class="nav-logo">CropCast</h1>
+        {% if current_user.is_authenticated %}
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('analytics') }}">Analytics</a>
+            <a href="{{ url_for('ranking') }}">Ranking</a>
+            <a href="{{ url_for('chart_prices') }}">Charts</a>
+            {% if current_user.role in ['extension_officer', 'admin'] %}
+                <a href="{{ url_for('price_entry') }}">Data Entry</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('manage_users') }}">Admin</a>
+            {% endif %}
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        {% else %}
+        <div class="nav-links">
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        </div>
+        {% endif %}
+    </div>
+</nav>
+    <div class="container">
+        <h1>User Management</h1>
+        <p>Admin view of registered users and roles.</p>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash-messages">
+                    {% for message in messages %}
+                        <li>{{ message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Created At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.username }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.role.replace('_', ' ').title() }}</td>
+                    <td>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('edit_user', user_id=user.id) }}" class="inline-form">
+                            <select name="role">
+                                <option value="farmer" {% if user.role == 'farmer' %}selected{% endif %}>Farmer</option>
+                                <option value="extension_officer" {% if user.role == 'extension_officer' %}selected{% endif %}>Extension Officer</option>
+                                <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                            </select>
+                            <button type="submit" class="small-btn">Save</button>
+                        </form>
+                        <a class="button small-btn" href="{{ url_for('reset_user_password_page', user_id=user.id) }}">Reset Password</a>
+                        {% if user.id != current_user.id %}
+                        <form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" class="inline-form" onsubmit="return confirm('Delete user {{ user.username }}?');">
+                            <button type="submit" class="small-btn delete">Delete</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+<div class="nav-links" style="margin-top:1.5rem; flex-wrap:wrap;">
+            <a class="button" href="{{ url_for('dashboard') }}">&#8592; Back to Dashboard</a>
+            <a class="button" href="{{ url_for('metrics') }}">Model Metrics</a>
+            <a class="button" href="{{ url_for('audit_logs') }}">Audit Logs</a>
+        </div>
+    </div>
+</body>
+</html>

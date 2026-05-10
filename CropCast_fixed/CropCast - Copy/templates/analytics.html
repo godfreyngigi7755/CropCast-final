@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - CropCast</title>
+    <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="nav-logo">CropCast</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('index') }}">Home</a>
+                <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                <a href="{{ url_for('ranking') }}">Ranking</a>
+                <a href="{{ url_for('chart_prices') }}">Charts</a>
+                {% if current_user.role in ['extension_officer', 'admin'] %}
+                    <a href="{{ url_for('price_entry') }}">Data Entry</a>
+                {% endif %}
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('manage_users') }}">Admin</a>
+                {% endif %}
+                <a href="{{ url_for('profile') }}">Profile</a>
+                <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                    &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+                </a>
+                <a href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+    </nav>
+    <div class="container">
+        <h1>Analytics Summary</h1>
+        <p>Review predicted trends, historical averages, and top crop opportunities for the next {{ weeks }} weeks.</p>
+
+        <form method="get" class="inline-form">
+            <label for="weeks">Weeks ahead</label>
+            <input type="number" id="weeks" name="weeks" min="1" max="52" value="{{ weeks }}" required>
+            <button type="submit" class="small-btn">Refresh</button>
+        </form>
+
+        <div class="summary-cards">
+            <div class="summary-card">
+                <h2>Total Models</h2>
+                <p>{{ analytics.model_count }}</p>
+            </div>
+            <div class="summary-card">
+                <h2>Avg. Historical Price</h2>
+                <p>KES {{ analytics.average_historical_price }}</p>
+            </div>
+            <div class="summary-card">
+                <h2>Top Crop Opportunity</h2>
+                <p>{% if analytics.top_crops %}{{ analytics.top_crops[0].crop.replace('_', ' ').title() }}{% else %}N/A{% endif %}</p>
+            </div>
+        </div>
+
+        <h2>Top 3 Crop Opportunities</h2>
+        <table class="metrics-table" role="table" aria-label="Top 3 crop opportunities">
+            <thead>
+                <tr>
+                    <th scope="col">Rank</th>
+                    <th scope="col">Crop</th>
+                    <th scope="col">Predicted Price (KES)</th>
+                    <th scope="col">Average Price (KES)</th>
+                    <th scope="col">Price Change (KES)</th>
+                    <th scope="col">Profit Margin (KES)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in analytics.top_crops %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ item.crop.replace('_', ' ').title() }}</td>
+                    <td>{{ item.predicted_price }}</td>
+                    <td>{{ item.average_price }}</td>
+                    <td>{{ item.price_change }}</td>
+                    <td>{{ item.profit_margin }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>All Crop Price Changes</h2>
+        <table class="metrics-table" role="table" aria-label="All crop price changes">
+            <thead>
+                <tr>
+                    <th scope="col">Crop</th>
+                    <th scope="col">Predicted Price</th>
+                    <th scope="col">Avg Historical Price</th>
+                    <th scope="col">Expected Change</th>
+                    <th scope="col">Profit Margin</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in analytics.price_changes %}
+                <tr>
+                    <td>{{ item.crop.replace('_', ' ').title() }}</td>
+                    <td>{{ item.predicted_price }}</td>
+                    <td>{{ item.average_price }}</td>
+                    <td>{{ item.price_change }}</td>
+                    <td>{{ item.profit_margin }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="nav-links">
+            <a class="button" href="{{ url_for('export_analytics', weeks=weeks) }}">Download analytics CSV</a>
+            <a class="button" href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+            <a class="button" href="{{ url_for('ranking') }}">View crop ranking</a>
+        </div>
+    </div>
+</body>
+</html>

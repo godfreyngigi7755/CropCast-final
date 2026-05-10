@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Metrics - CropCast</title>
+    <link href="{{ url_for('static', filename='styles.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <h1>Model Performance Metrics</h1>
+        <p>R² (coefficient of determination) and RMSE (root mean squared error) for each crop model.</p>
+        <table class="metrics-table">
+            <thead>
+                <tr>
+                    <th>Crop</th>
+                    <th>R² Score</th>
+                    <th>RMSE (KES)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for crop, data in metrics.items() %}
+                <tr>
+                    <td>{{ crop.title() }}</td>
+                    <td>{% if data.r2 is not none %}{{ data.r2 }}{% else %}N/A{% endif %}</td>
+                    <td>{% if data.rmse is not none %}{{ data.rmse }}{% else %}N/A{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="nav-links" style="margin-top:1.5rem; flex-wrap:wrap;">
+            <a class="button" href="{{ url_for('dashboard') }}">← Back to Dashboard</a>
+            <a class="button" href="{{ url_for('manage_users') }}">Manage Users</a>
+            <a class="button" href="{{ url_for('audit_logs') }}">Audit Logs</a>
+            <a class="button" href="{{ url_for('export_metrics') }}">Download Metrics CSV</a>
+        </div>
+        </div>
+    </div>
+</body>
+</html>

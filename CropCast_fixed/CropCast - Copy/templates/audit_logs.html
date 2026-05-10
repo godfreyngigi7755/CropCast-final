@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - CropCast</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="nav-container">
+        <h1 class="nav-logo">CropCast</h1>
+        {% if current_user.is_authenticated %}
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <a href="{{ url_for('analytics') }}">Analytics</a>
+            <a href="{{ url_for('ranking') }}">Ranking</a>
+            <a href="{{ url_for('chart_prices') }}">Charts</a>
+            {% if current_user.role in ['extension_officer', 'admin'] %}
+                <a href="{{ url_for('price_entry') }}">Data Entry</a>
+            {% endif %}
+            {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('manage_users') }}">Admin</a>
+            {% endif %}
+            <a href="{{ url_for('profile') }}">Profile</a>
+            <a href="{{ url_for('notifications') }}" class="notif-bell" title="Notifications">
+                &#128276;{% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
+            </a>
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </div>
+        {% else %}
+        <div class="nav-links">
+            <a href="{{ url_for('login') }}">Login</a>
+            <a href="{{ url_for('register') }}">Register</a>
+        </div>
+        {% endif %}
+    </div>
+</nav>
+    <div class="container">
+        <h1>Audit Logs</h1>
+        <p>Recent administrative actions and password changes.</p>
+        <table class="ranking-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Action</th>
+                    <th>Performed By</th>
+                    <th>Target User</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ log.action_type.replace('_', ' ').title() }}</td>
+                    <td>{{ log.performed_by }}</td>
+                    <td>{{ log.target_user or '-' }}</td>
+                    <td>{{ log.details or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+<div class="nav-links" style="margin-top:1.5rem; flex-wrap:wrap;">
+            <a class="button" href="{{ url_for('manage_users') }}">&#8592; Back to User Management</a>
+            <a class="button" href="{{ url_for('metrics') }}">Model Metrics</a>
+            <a class="button" href="{{ url_for('dashboard') }}">Dashboard</a>
+        </div>
+    </div>
+</body>
+</html>

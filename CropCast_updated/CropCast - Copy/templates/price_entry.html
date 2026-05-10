@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CropCast Price Entry</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .validation-box { border-radius:6px; padding:.85rem 1rem; margin-bottom:1rem; font-size:.95rem; }
+        .validation-box.errors  { background:#fef2f2; border-left:4px solid #ef4444; color:#991b1b; }
+        .validation-box.warnings{ background:#fffbeb; border-left:4px solid #f59e0b; color:#78350f; }
+        .validation-box ul { margin:.4rem 0 0 1.1rem; padding:0; }
+        .validation-box ul li { margin-bottom:.25rem; }
+        .validation-box strong { display:block; margin-bottom:.25rem; }
+        .warning-actions { display:flex; gap:.75rem; margin-top:.85rem; flex-wrap:wrap; }
+        .btn-confirm { background:#f59e0b; color:#fff; border:none; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-weight:600; }
+        .btn-confirm:hover { background:#d97706; }
+        .btn-cancel  { background:transparent; color:#78350f; border:2px solid #f59e0b; padding:.5rem 1.2rem; border-radius:4px; cursor:pointer; font-weight:600; text-decoration:none; }
+        .btn-cancel:hover { background:#fffbeb; }
+        .success-card { background:#f0fdf4; border-left:4px solid #22c55e; color:#166534; border-radius:6px; padding:.85rem 1rem; margin-bottom:1rem; font-weight:500; }
+        .field-hint { font-size:.8rem; color:#6b7280; margin-top:.2rem; margin-bottom:.6rem; }
+        input.invalid, select.invalid { border-color:#ef4444 !important; background:#fef2f2; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Enter a Price Record</h1>
+    <p>Record a new market price observation. Fields are validated against historical ranges for each crop.</p>
+
+    {% if message %}
+    <div class="success-card">{{ message }}</div>
+    {% endif %}
+
+    {% if errors %}
+    <div class="validation-box errors">
+        <strong>Please fix the following before saving:</strong>
+        <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    {% if warnings and not errors %}
+    <div class="validation-box warnings">
+        <strong>&#9888; Please review before saving:</strong>
+        <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+    </div>
+    <form method="post" class="form-card">
+        <input type="hidden" name="crop"          value="{{ form_data.crop }}">
+        <input type="hidden" name="date"          value="{{ form_data.date }}">
+        <input type="hidden" name="price"         value="{{ form_data.price }}">
+        <input type="hidden" name="supply_volume" value="{{ form_data.supply_volume }}">
+        <input type="hidden" name="force_save"    value="1">
+        <p>
+            <strong>Submitted values:</strong><br>
+            Crop: {{ form_data.crop.replace('_',' ').title() }} &nbsp;|&nbsp;
+            Date: {{ form_data.date }} &nbsp;|&nbsp;
+            Price: {{ form_data.price }} KES &nbsp;|&nbsp;
+            Supply: {{ form_data.supply_volume }}
+        </p>
+        <div class="warning-actions">
+            <button type="submit" class="btn-confirm">Save anyway</button>
+            <a href="{{ url_for('price_entry') }}" class="btn-cancel">Edit values</a>
+        </div>
+    </form>
+
+    {% else %}
+    <form method="post" class="form-card" id="priceForm" novalidate>
+
+        <label for="date">Date</label>
+        <input type="date" id="date" name="date" required
+               value="{{ form_data.date if form_data else '' }}">
+
+        <label for="crop">Crop</label>
+        <select id="crop" name="crop" required onchange="updateHints()">
+            <option value="">&#8212; Select a crop &#8212;</option>
+            {% for val, label in [
+                ('maize','Maize'),('tomatoes','Tomatoes'),('kale','Kale'),
+                ('potatoes','Potatoes'),('beans','Beans'),('sweet_potatoes','Sweet Potatoes')
+            ] %}
+            <option value="{{ val }}" {% if form_data and form_data.crop == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="price">Price (KES)</label>
+        <input type="number" id="price" name="price" min="0" step="0.01" required
+               value="{{ form_data.price if form_data else '' }}">
+        <p class="field-hint" id="priceHint">Select a crop to see the expected price range.</p>
+
+        <label for="supply_volume">Supply Volume (units)</label>
+        <input type="number" id="supply_volume" name="supply_volume" min="0" step="1" required
+               value="{{ form_data.supply_volume if form_data else '' }}">
+        <p class="field-hint" id="supplyHint">Select a crop to see the expected supply range.</p>
+
+        <button type="submit">Save record</button>
+    </form>
+    {% endif %}
+
+    <div class="nav-links" style="margin-top:1.5rem; flex-wrap:wrap;">
+        <a class="button" href="{{ url_for('dashboard') }}">&#8592; Back to Dashboard</a>
+        <a class="button" href="{{ url_for('price_history') }}">View Price History</a>
+        {% if current_user.role == 'admin' %}
+            <a class="button" href="{{ url_for('manage_users') }}">Manage Users</a>
+            <a class="button" href="{{ url_for('metrics') }}">Model Metrics</a>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+const BOUNDS = {
+    maize:          { price:[1000,3500], supply:[200,800],  pUnit:"KES/bag" },
+    tomatoes:       { price:[400,1400],  supply:[100,500],  pUnit:"KES/crate" },
+    kale:           { price:[3,30],      supply:[80,380],   pUnit:"KES/bunch" },
+    potatoes:       { price:[600,1800],  supply:[150,700],  pUnit:"KES/bag" },
+    beans:          { price:[2500,6500], supply:[300,950],  pUnit:"KES/bag" },
+    sweet_potatoes: { price:[300,1300],  supply:[150,600],  pUnit:"KES/bag" },
+};
+
+function updateHints() {
+    const crop = document.getElementById('crop').value;
+    const b = BOUNDS[crop];
+    const ph = document.getElementById('priceHint');
+    const sh = document.getElementById('supplyHint');
+    if (b) {
+        ph.textContent = 'Expected range: ' + b.price[0].toLocaleString() + ' \u2013 ' + b.price[1].toLocaleString() + ' ' + b.pUnit;
+        sh.textContent = 'Expected range: ' + b.supply[0].toLocaleString() + ' \u2013 ' + b.supply[1].toLocaleString() + ' units';
+    } else {
+        ph.textContent = 'Select a crop to see the expected price range.';
+        sh.textContent = 'Select a crop to see the expected supply range.';
+    }
+    validateField(document.getElementById('price'));
+    validateField(document.getElementById('supply_volume'));
+}
+
+function validateField(input) {
+    if (!input) return;
+    const crop = document.getElementById('crop').value;
+    const b = BOUNDS[crop];
+    const val = parseFloat(input.value);
+    const isPrice = input.id === 'price';
+    input.classList.remove('invalid');
+    if (!input.value || !b) return;
+    const [lo, hi] = isPrice ? b.price : b.supply;
+    if (isNaN(val) || val <= 0 || val < lo * 0.5 || val > hi * 2) {
+        input.classList.add('invalid');
+    }
+}
+
+// Set today as max date
+const today = new Date().toISOString().split('T')[0];
+const dateEl = document.getElementById('date');
+if (dateEl) dateEl.max = today;
+
+const priceEl  = document.getElementById('price');
+const supplyEl = document.getElementById('supply_volume');
+if (priceEl)  priceEl.addEventListener('input',  function(){ validateField(this); });
+if (supplyEl) supplyEl.addEventListener('input', function(){ validateField(this); });
+
+const cropEl = document.getElementById('crop');
+if (cropEl && cropEl.value) updateHints();
+
+const form = document.getElementById('priceForm');
+if (form) {
+    form.addEventListener('submit', function(e) {
+        const crop   = document.getElementById('crop').value;
+        const date   = document.getElementById('date').value;
+        const price  = parseFloat(document.getElementById('price').value);
+        const supply = parseFloat(document.getElementById('supply_volume').value);
+        if (!crop)                        { alert('Please select a crop.');                   e.preventDefault(); return; }
+        if (!date)                        { alert('Please enter a date.');                    e.preventDefault(); return; }
+        if (isNaN(price)  || price  <= 0) { alert('Price must be a positive number.');        e.preventDefault(); return; }
+        if (isNaN(supply) || supply <= 0) { alert('Supply volume must be a positive number.');e.preventDefault(); return; }
+    });
+}
+</script>
+</body>
+</html>
